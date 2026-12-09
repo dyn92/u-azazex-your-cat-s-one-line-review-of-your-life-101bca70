@@ -16,15 +16,41 @@ ENTRY = (
 )
 
 
+MIN_CHARS = 1
+MAX_CHARS = 199
+
+
+def gate_errors(text):
+    """Return the named gate violations for text ([] when it passes).
+
+    Each rule of the gate is reported under its own name so callers can
+    see every problem at once instead of only the first one raised.
+    """
+    if not isinstance(text, str):
+        return ["not_text"]
+    errors = []
+    if not MIN_CHARS <= len(text) <= MAX_CHARS:
+        errors.append("length_out_of_range")
+    if "\n" in text or "\r" in text:
+        errors.append("multiple_lines")
+    if not text.strip():
+        errors.append("blank")
+    return errors
+
+
 def validate(text):
     """Gate: the entry must be 1-199 characters, a single line, not blank."""
     if not isinstance(text, str):
         raise TypeError("entry must be text")
-    if not 1 <= len(text) <= 199:
-        raise ValueError("entry must be 1-199 characters, got %d" % len(text))
-    if "\n" in text or "\r" in text:
+    errors = gate_errors(text)
+    if "length_out_of_range" in errors:
+        raise ValueError(
+            "entry must be %d-%d characters, got %d"
+            % (MIN_CHARS, MAX_CHARS, len(text))
+        )
+    if "multiple_lines" in errors:
         raise ValueError("entry must be a single line")
-    if not text.strip():
+    if "blank" in errors:
         raise ValueError("entry must not be only whitespace")
     return text
 
