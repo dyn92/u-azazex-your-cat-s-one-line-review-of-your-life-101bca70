@@ -29,11 +29,32 @@ def validate(text):
     return text
 
 
+OUTPUT_PATH = "/output/entry.txt"
+
+
+def write_entry(text, path=OUTPUT_PATH):
+    """Write text to path, then read it back and re-validate it.
+
+    The read-back guards against a truncated or re-encoded write: what
+    lands on disk must pass the same gate as the in-memory entry and
+    must match it exactly.
+    """
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    with open(path, "r", encoding="utf-8") as f:
+        on_disk = f.read()
+    validate(on_disk)
+    if on_disk != text:
+        raise IOError("written entry does not match the validated text")
+    return on_disk
+
+
 def main():
     validate(ENTRY)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+    write_entry(ENTRY)
 
 
 if __name__ == "__main__":
